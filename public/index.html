@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tasks &amp; Issues</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --text: #37352f;
+    --text-light: #9b9a97;
+    --border: #eaeaea;
+    --card-bg: #ffffff;
+    --card-shadow: 0 1px 2px rgba(0,0,0,0.08), 0 1px 1px rgba(0,0,0,0.04);
+    --pill-red-bg: #fdecec; --pill-red-text: #e03e3e;
+    --pill-orange-bg: #faebdd; --pill-orange-text: #d9730d;
+    --pill-blue-bg: #e7f3f8; --pill-blue-text: #0b6e99;
+    --pill-green-bg: #e5f3e5; --pill-green-text: #448361;
+    --pill-purple-bg: #f0e7f7; --pill-purple-text: #9065b0;
+    --pill-pink-bg: #fbe4f0; --pill-pink-text: #c14c8a;
+    --pill-gray-bg: #f1f1ef; --pill-gray-text: #787774;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    color: var(--text);
+    background: var(--bg);
+    font-size: 14px;
+  }
+
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 20px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .topbar-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  .topbar-left .logo {
+    width: 18px;
+    height: 18px;
+    background: #eb5757;
+    border-radius: 4px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 11px;
+  }
+
+  .topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    color: var(--text-light);
+  }
+
+  .topbar-right .icon {
+    cursor: pointer;
+    font-size: 15px;
+  }
+
+  .get-notion-btn {
+    background: #2f2f2f;
+    color: white;
+    border: none;
+    border-radius: 4px;
+    padding: 6px 12px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+
+  .new-task-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: #2383e2;
+    color: white;
+    border: none;
+    border-radius: 4px;
+    padding: 5px 10px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+
+  .new-task-btn:hover {
+    background: #1a73c7;
+  }
+
+  .container {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 40px 60px 60px;
+  }
+
+  .page-title {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 34px;
+    font-weight: 700;
+    margin: 0;
+  }
+
+  .page-title .emoji {
+    font-size: 32px;
+  }
+
+  .page-subtitle {
+    color: var(--text-light);
+    margin: 12px 0 24px;
+    line-height: 1.5;
+  }
+
+  .page-subtitle strong {
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  .views-row {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 10px;
+    margin-bottom: 20px;
+  }
+
+  .view-tab {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 10px;
+    border-radius: 4px;
+    color: var(--text-light);
+    cursor: pointer;
+    white-space: nowrap;
+    font-size: 13.5px;
+  }
+
+  .view-tab.active {
+    background: var(--pill-gray-bg);
+    color: var(--text);
+    font-weight: 500;
+  }
+
+  .view-tab .star {
+    color: #d9730d;
+  }
+
+  .views-spacer {
+    flex: 1;
+  }
+
+  .views-row .view-more {
+    color: var(--text-light);
+    margin-right: auto;
+    padding-left: 4px;
+  }
+
+  .views-icons {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    color: var(--text-light);
+    padding: 0 6px;
+  }
+
+  .board {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(240px, 1fr));
+    gap: 20px;
+    align-items: start;
+  }
+
+  .column-header {
+    display: flex;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+
+  .column-title {
+    font-size: 13px;
+    font-weight: 600;
+    padding: 3px 8px;
+    border-radius: 4px;
+    color: var(--text-light);
+    background: var(--pill-gray-bg);
+  }
+
+  .column-title.next-up { color: var(--pill-orange-text); background: var(--pill-orange-bg); }
+  .column-title.in-progress { color: var(--pill-purple-text); background: var(--pill-purple-bg); }
+  .column-title.completed { color: var(--pill-pink-text); background: var(--pill-pink-bg); }
+
+  .cards {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    box-shadow: var(--card-shadow);
+    border-radius: 6px;
+    padding: 12px 12px 14px;
+    cursor: pointer;
+    transition: box-shadow 0.15s ease;
+  }
+
+  .card:hover {
+    box-shadow: 0 2px 6px rgba(0,0,0,0.12), 0 1px 2px rgba(0,0,0,0.06);
+  }
+
+  .card-title {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    font-weight: 500;
+    margin-bottom: 8px;
+    line-height: 1.4;
+  }
+
+  .card-title .doc-icon {
+    color: var(--text-light);
+    margin-top: 2px;
+  }
+
+  .pill-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 12px;
+    font-weight: 500;
+  }
+
+  .pill.red { background: var(--pill-red-bg); color: var(--pill-red-text); }
+  .pill.orange { background: var(--pill-orange-bg); color: var(--pill-orange-text); }
+  .pill.blue { background: var(--pill-blue-bg); color: var(--pill-blue-text); }
+  .pill.green { background: var(--pill-green-bg); color: var(--pill-green-text); }
+  .pill.gray { background: var(--pill-gray-bg); color: var(--pill-gray-text); }
+
+  .people-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+
+  .person {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 13px;
+    color: var(--text);
+  }
+
+  .avatar {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    font-weight: 600;
+    color: white;
+    flex-shrink: 0;
+  }
+
+  .date-row {
+    font-size: 12.5px;
+    color: var(--text-light);
+    margin-bottom: 8px;
+  }
+
+  .tag-row {
+    display: flex;
+    gap: 6px;
+  }
+
+  @media (max-width: 900px) {
+    .board { grid-template-columns: repeat(2, minmax(200px,1fr)); }
+    .container { padding: 24px; }
+  }
+  @media (max-width: 560px) {
+    .board { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-left">
+    <span class="logo">&#128209;</span>
+    <span>Tasks &amp; Issues</span>
+    <button class="new-task-btn">+ New Task</button>
+  </div>
+  <div class="topbar-right">
+    <span class="icon">&#128269;</span>
+    <span class="icon">&#8679;</span>
+    <span class="icon">&#128279;</span>
+    <span class="icon">&#8943;</span>
+    <button class="get-notion-btn">Get Notion free</button>
+  </div>
+</div>
+
+<div class="container">
+  <h1 class="page-title"><span class="emoji">&#128225;</span> Tasks &amp; Issues</h1>
+  <p class="page-subtitle">
+    Click on a card to view details.<br>
+    Click on <strong>'Board by Status'</strong> to toggle between views.
+  </p>
+
+  <div class="views-row">
+    <div class="view-tab active">&#9636; Board by Status</div>
+    <div class="view-tab">&#9636; Board by Assignee</div>
+    <div class="view-tab">&#9636; Board - Assigned to Me <span class="star">&#9733;</span></div>
+    <div class="view-tab">&#9636; Board - Engineering</div>
+    <div class="view-tab">&#9636; Board - Design</div>
+    <div class="view-tab view-more">2 more...</div>
+    <div class="views-icons">
+      <span>&#9776;</span>
+      <span>&#8645;</span>
+      <span>&#128269;</span>
+    </div>
+  </div>
+
+  <div class="board">
+
+    <!-- No Status -->
+    <div class="column">
+      <div class="column-header"><span class="column-title">No Status</span></div>
+      <div class="cards">
+        <div class="card">
+          <div class="card-title"><span class="doc-icon">&#128196;</span> Button blue hover color</div>
+          <div class="pill-row"><span class="pill orange">Important</span></div>
+          <div class="people-row">
+            <span class="person"><span class="avatar" style="background:#eb5757;">S</span>Shannon</span>
+            <span class="person"><span class="avatar" style="background:#2f80ed;">J</span>Jake Trower</span>
+          </div>
+          <div class="tag-row"><span class="pill gray">Design</span></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span class="doc-icon">&#128196;</span> Desktop push notifications</div>
+          <div class="pill-row">
+            <span class="pill blue">Android</span>
+            <span class="pill green">QA</span>
+          </div>
+          <div class="people-row">
+            <span class="person"><span class="avatar" style="background:#9b51e0;">K</span>Kanurya</span>
+          </div>
+          <div class="tag-row"><span class="pill green">Engineering</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Next Up -->
+    <div class="column">
+      <div class="column-header"><span class="column-title next-up">Next Up</span></div>
+      <div class="cards">
+        <div class="card">
+          <div class="card-title"><span class="doc-icon">&#128100;</span> Fix keyboard shortcuts</div>
+          <div class="pill-row">
+            <span class="pill red">Bug</span>
+            <span class="pill orange">Important</span>
+          </div>
+          <div class="people-row">
+            <span class="person"><span class="avatar" style="background:#56ccf2;">C</span>Christine Wang</span>
+          </div>
+          <div class="date-row">January 3, 2018 11:47 PM</div>
+          <div class="tag-row"><span class="pill green">Engineering</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- In Progress -->
+    <div class="column">
+      <div class="column-header"><span class="column-title in-progress">In Progress</span></div>
+      <div class="cards">
+        <div class="card">
+          <div class="card-title">Offline mode polish</div>
+          <div class="pill-row">
+            <span class="pill blue">iOS</span>
+            <span class="pill green">QA</span>
+          </div>
+          <div class="people-row">
+            <span class="person"><span class="avatar" style="background:#f2994a;">S</span>Saalzhi Bhalla</span>
+          </div>
+          <div class="date-row">January 8, 2018 11:50 PM</div>
+          <div class="tag-row"><span class="pill green">Engineering</span></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Add avatars</div>
+          <div class="pill-row"><span class="pill blue">Polish</span></div>
+          <div class="people-row">
+            <span class="person"><span class="avatar" style="background:#27ae60;">V</span>Varun Rau</span>
+          </div>
+          <div class="tag-row"><span class="pill orange">Design</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Completed -->
+    <div class="column">
+      <div class="column-header"><span class="column-title completed">Completed</span></div>
+      <div class="cards">
+        <div class="card">
+          <div class="card-title">Rename archive to trash</div>
+          <div class="pill-row"><span class="pill blue">Polish</span></div>
+          <div class="people-row">
+            <span class="person"><span class="avatar" style="background:#eb5757;">L</span>Lisa Fan</span>
+          </div>
+          <div class="tag-row"><span class="pill green">Engineering</span></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+</body>
+</html>
