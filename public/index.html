@@ -308,6 +308,140 @@
   @media (max-width: 560px) {
     .board { grid-template-columns: 1fr; }
   }
+
+  .hidden {
+    display: none !important;
+  }
+
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 15, 15, 0.45);
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 60px 20px;
+    z-index: 1000;
+  }
+
+  .modal {
+    background: var(--card-bg);
+    border-radius: 8px;
+    width: 100%;
+    max-width: 480px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+    max-height: 85vh;
+    overflow-y: auto;
+  }
+
+  .modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .modal-header h2 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+  }
+
+  .modal-close-btn {
+    background: none;
+    border: none;
+    font-size: 18px;
+    line-height: 1;
+    color: var(--text-light);
+    cursor: pointer;
+    padding: 2px 6px;
+  }
+
+  .modal-body {
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .form-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .form-field label {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--text-light);
+  }
+
+  .form-field input[type="text"],
+  .form-field textarea,
+  .form-field select {
+    font: inherit;
+    padding: 7px 9px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    color: var(--text);
+    background: var(--bg);
+  }
+
+  .form-field textarea {
+    resize: vertical;
+    min-height: 60px;
+  }
+
+  .form-row {
+    display: flex;
+    gap: 14px;
+  }
+
+  .form-row .form-field {
+    flex: 1;
+  }
+
+  .field-error {
+    color: var(--pill-red-text);
+    font-size: 12px;
+  }
+
+  .modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    padding: 14px 20px;
+    border-top: 1px solid var(--border);
+  }
+
+  .btn-secondary {
+    background: var(--pill-gray-bg);
+    color: var(--text);
+    border: none;
+    border-radius: 4px;
+    padding: 6px 14px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+
+  .btn-primary {
+    background: #2383e2;
+    color: white;
+    border: none;
+    border-radius: 4px;
+    padding: 6px 14px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+
+  .creator-row {
+    font-size: 12px;
+    color: var(--text-light);
+    margin-bottom: 8px;
+  }
 </style>
 </head>
 <body>
@@ -316,7 +450,7 @@
   <div class="topbar-left">
     <span class="logo">&#128209;</span>
     <span>Tasks &amp; Issues</span>
-    <button class="new-task-btn">+ New Task</button>
+    <button class="new-task-btn" id="newTaskBtn">+ New Task</button>
   </div>
   <div class="topbar-right">
     <span class="icon">&#128269;</span>
@@ -442,6 +576,228 @@
 
   </div>
 </div>
+
+<div class="modal-overlay hidden" id="taskModalOverlay">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="taskModalTitle" id="taskModal">
+    <div class="modal-header">
+      <h2 id="taskModalTitle">New Task</h2>
+      <button type="button" class="modal-close-btn" id="closeTaskModalBtn" aria-label="Close">&#10005;</button>
+    </div>
+    <form id="newTaskForm">
+      <div class="modal-body">
+        <div class="form-field">
+          <label for="taskTitleInput">Title</label>
+          <input type="text" id="taskTitleInput" name="title" placeholder="Task title">
+          <span class="field-error hidden" id="taskTitleError">Title is required</span>
+        </div>
+
+        <div class="form-field">
+          <label for="taskDescriptionInput">Description</label>
+          <textarea id="taskDescriptionInput" name="description" placeholder="Add more details..."></textarea>
+        </div>
+
+        <div class="form-field">
+          <label for="taskTagsInput">Tags</label>
+          <input type="text" id="taskTagsInput" name="tags" placeholder="e.g. Bug, Important">
+        </div>
+
+        <div class="form-row">
+          <div class="form-field">
+            <label for="taskCreatorSelect">Created by</label>
+            <select id="taskCreatorSelect" name="creator"></select>
+          </div>
+          <div class="form-field">
+            <label for="taskAssigneeSelect">Assignee</label>
+            <select id="taskAssigneeSelect" name="assignee">
+              <option value="Unassigned">Unassigned</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label for="taskTypeSelect">Type</label>
+          <select id="taskTypeSelect" name="type">
+            <option value="Engineering">Engineering</option>
+            <option value="Design">Design</option>
+            <option value="Marketing">Marketing</option>
+            <option value="Product">Product</option>
+            <option value="QA">QA</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn-secondary" id="cancelTaskBtn">Cancel</button>
+        <button type="submit" class="btn-primary">Create Task</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+(function () {
+  var PEOPLE = {
+    'Shannon': '#eb5757',
+    'Jake Trower': '#2f80ed',
+    'Kanurya': '#9b51e0',
+    'Christine Wang': '#56ccf2',
+    'Saalzhi Bhalla': '#f2994a',
+    'Varun Rau': '#27ae60',
+    'Lisa Fan': '#eb5757'
+  };
+
+  var TYPE_COLORS = {
+    'Engineering': 'green',
+    'Design': 'orange',
+    'Marketing': 'purple',
+    'Product': 'blue',
+    'QA': 'pink'
+  };
+
+  var TAG_COLORS = ['red', 'orange', 'blue', 'green', 'purple', 'pink', 'gray'];
+
+  var overlay = document.getElementById('taskModalOverlay');
+  var newTaskBtn = document.getElementById('newTaskBtn');
+  var closeBtn = document.getElementById('closeTaskModalBtn');
+  var cancelBtn = document.getElementById('cancelTaskBtn');
+  var form = document.getElementById('newTaskForm');
+  var titleInput = document.getElementById('taskTitleInput');
+  var descriptionInput = document.getElementById('taskDescriptionInput');
+  var tagsInput = document.getElementById('taskTagsInput');
+  var creatorSelect = document.getElementById('taskCreatorSelect');
+  var assigneeSelect = document.getElementById('taskAssigneeSelect');
+  var typeSelect = document.getElementById('taskTypeSelect');
+  var titleError = document.getElementById('taskTitleError');
+
+  Object.keys(PEOPLE).forEach(function (name) {
+    var creatorOption = document.createElement('option');
+    creatorOption.value = name;
+    creatorOption.textContent = name;
+    creatorSelect.appendChild(creatorOption);
+
+    var assigneeOption = document.createElement('option');
+    assigneeOption.value = name;
+    assigneeOption.textContent = name;
+    assigneeSelect.appendChild(assigneeOption);
+  });
+
+  function openModal() {
+    overlay.classList.remove('hidden');
+    titleError.classList.add('hidden');
+    titleInput.focus();
+  }
+
+  function closeModal() {
+    overlay.classList.add('hidden');
+    form.reset();
+    titleError.classList.add('hidden');
+  }
+
+  function avatarInitial(name) {
+    return name.trim().charAt(0).toUpperCase();
+  }
+
+  function buildCard(data) {
+    var card = document.createElement('div');
+    card.className = 'card';
+
+    var titleRow = document.createElement('div');
+    titleRow.className = 'card-title';
+    titleRow.textContent = data.title;
+    card.appendChild(titleRow);
+
+    if (data.tags.length) {
+      var pillRow = document.createElement('div');
+      pillRow.className = 'pill-row';
+      data.tags.forEach(function (tag, index) {
+        var pill = document.createElement('span');
+        pill.className = 'pill ' + TAG_COLORS[index % TAG_COLORS.length];
+        pill.textContent = tag;
+        pillRow.appendChild(pill);
+      });
+      card.appendChild(pillRow);
+    }
+
+    if (data.creator) {
+      var creatorRow = document.createElement('div');
+      creatorRow.className = 'creator-row';
+      creatorRow.textContent = 'Created by: ' + data.creator;
+      card.appendChild(creatorRow);
+    }
+
+    if (data.assignee && data.assignee !== 'Unassigned') {
+      var peopleRow = document.createElement('div');
+      peopleRow.className = 'people-row';
+      var person = document.createElement('span');
+      person.className = 'person';
+      var avatar = document.createElement('span');
+      avatar.className = 'avatar';
+      avatar.style.background = PEOPLE[data.assignee] || '#787774';
+      avatar.textContent = avatarInitial(data.assignee);
+      person.appendChild(avatar);
+      person.appendChild(document.createTextNode(data.assignee));
+      peopleRow.appendChild(person);
+      card.appendChild(peopleRow);
+    }
+
+    var tagRow = document.createElement('div');
+    tagRow.className = 'tag-row';
+    var typePill = document.createElement('span');
+    typePill.className = 'pill ' + (TYPE_COLORS[data.type] || 'gray');
+    typePill.textContent = data.type;
+    tagRow.appendChild(typePill);
+    card.appendChild(tagRow);
+
+    return card;
+  }
+
+  newTaskBtn.addEventListener('click', openModal);
+  closeBtn.addEventListener('click', closeModal);
+  cancelBtn.addEventListener('click', closeModal);
+
+  overlay.addEventListener('click', function (event) {
+    if (event.target === overlay) {
+      closeModal();
+    }
+  });
+
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape' && !overlay.classList.contains('hidden')) {
+      closeModal();
+    }
+  });
+
+  form.addEventListener('submit', function (event) {
+    event.preventDefault();
+
+    var title = titleInput.value.trim();
+    if (!title) {
+      titleError.classList.remove('hidden');
+      titleInput.focus();
+      return;
+    }
+
+    var tags = tagsInput.value
+      .split(',')
+      .map(function (tag) { return tag.trim(); })
+      .filter(Boolean);
+
+    var card = buildCard({
+      title: title,
+      description: descriptionInput.value.trim(),
+      tags: tags,
+      creator: creatorSelect.value,
+      assignee: assigneeSelect.value,
+      type: typeSelect.value
+    });
+
+    var firstColumnCards = document.querySelector('.column .cards');
+    firstColumnCards.insertBefore(card, firstColumnCards.firstChild);
+
+    closeModal();
+  });
+})();
+</script>
 
 </body>
 </html>
