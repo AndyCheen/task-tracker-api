@@ -72,9 +72,9 @@ describe('GET /tasks (after tasks have been created)', () => {
   });
 });
 
-// NOTE: this suite must stay last — it shares the in-memory `tasks` array with
-// the suites above, and the GET check before it asserts an exact count of 3.
-// The task created here is deleted again, so that count is left undisturbed.
+// NOTE: every suite in this file shares one in-memory `tasks` array, and the
+// GET check above asserts an exact count of 3. So no suite that creates tasks may
+// be inserted above that assertion — new suites belong below this line.
 describe('DELETE /tasks/:id', () => {
   test('deletes an existing task and returns 204', async () => {
     const created = await supertest(app).post('/tasks').send({ title: 'Task to delete' });
@@ -104,5 +104,33 @@ describe('DELETE /tasks/:id', () => {
 
     expect(first.status).toBe(204);
     expect(second.status).toBe(404);
+  });
+});
+
+describe('GET /tasks/:id', () => {
+  test('returns a single task by id', async () => {
+    const created = await supertest(app).post('/tasks').send({ title: 'Fetch me' });
+
+    const response = await supertest(app).get(`/tasks/${created.body.id}`);
+
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual(created.body);
+  });
+
+  test('returns 404 for an unknown id', async () => {
+    const response = await supertest(app).get('/tasks/does-not-exist');
+
+    expect(response.status).toBe(404);
+    expect(response.body.error).toBe('task not found');
+  });
+
+  test('returns 404 for a task that was deleted', async () => {
+    const created = await supertest(app).post('/tasks').send({ title: 'Gone soon' });
+    const { id } = created.body;
+
+    await supertest(app).delete(`/tasks/${id}`);
+    const response = await supertest(app).get(`/tasks/${id}`);
+
+    expect(response.status).toBe(404);
   });
 });
