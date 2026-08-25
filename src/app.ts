@@ -4,6 +4,7 @@ import crypto = require('node:crypto');
 interface Task {
   id: string;
   title: string;
+  createdAt: string;
 }
 
 const tasks: Task[] = [];
@@ -19,9 +20,16 @@ app.post('/tasks', (req: express.Request, res: express.Response) => {
     return;
   }
 
-  const task: Task = { id: crypto.randomUUID(), title };
+  const task: Task = { id: crypto.randomUUID(), title, createdAt: new Date().toISOString() };
   tasks.push(task);
   res.status(201).json(task);
+});
+
+app.get('/tasks', (_req: express.Request, res: express.Response) => {
+  const sortedByCreatedAt = [...tasks].sort(
+    (a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt)
+  );
+  res.status(200).json(sortedByCreatedAt);
 });
 
 export = app;
