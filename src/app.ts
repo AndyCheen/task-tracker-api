@@ -32,4 +32,16 @@ app.get('/tasks', (_req: express.Request, res: express.Response) => {
   res.status(200).json(sortedByCreatedAt);
 });
 
+app.delete('/tasks/:id', (req: express.Request, res: express.Response) => {
+  const index = tasks.findIndex((task) => task.id === req.params.id);
+
+  if (index === -1) {
+    res.status(404).json({ error: 'task not found' });
+    return;
+  }
+
+  tasks.splice(index, 1);
+  res.status(204).end();
+});
+
 export = app;
