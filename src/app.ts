@@ -32,6 +32,17 @@ app.get('/tasks', (_req: express.Request, res: express.Response) => {
   res.status(200).json(sortedByCreatedAt);
 });
 
+app.get('/tasks/:id', (req: express.Request, res: express.Response) => {
+  const task = tasks.find((task) => task.id === req.params.id);
+
+  if (task === undefined) {
+    res.status(404).json({ error: 'task not found' });
+    return;
+  }
+
+  res.status(200).json(task);
+});
+
 app.delete('/tasks/:id', (req: express.Request, res: express.Response) => {
   const index = tasks.findIndex((task) => task.id === req.params.id);
 
